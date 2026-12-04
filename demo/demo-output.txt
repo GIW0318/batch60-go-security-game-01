@@ -1,0 +1,53 @@
+============================================================
+batch60-go-safety-vuln-01 VersionRangeMatcher 判定回放报告
+============================================================
+
+[1] 已登记区间（Ranges 按标识排序，与登记顺序无关）
+  r-alpha  component=svc-agent  introduced=1.0.0-rc1    fixed=2.0.0
+  r-beta   component=svc-agent  introduced=1.0.0        fixed=2.0.0
+  r-gamma  component=svc-agent  introduced=0.9.0        fixed=1.0.0
+
+[2] 同一版本 V=1.0.0-rc1 在三个区间上的判定序列
+  r-alpha  [1.0.0-rc1, 2.0.0) -> affected  (期望 affected)
+  r-beta   [1.0.0, 2.0.0) -> candidate (期望 candidate)
+  r-gamma  [0.9.0, 1.0.0) -> affected  (期望 affected)
+  >>> 判定序列: [affected candidate affected]
+
+[3] 版本比较顺序自检（纪元 > 主 > 次 > 修补 > 修订 > 预发布）
+  Compare("2:0.1.0"       , "1:2.0.0"     ) = +1 (期望 +1)
+  Compare("1:99.99.99"    , "2:0.0.0"     ) = -1 (期望 -1)
+  Compare("1.0.0-rc1"     , "1.0.0"       ) = -1 (期望 -1)
+  Compare("1.0.0"         , "1.0.0-rc1"   ) = +1 (期望 +1)
+  Compare("1.0.0-rc1"     , "1.0.0-rc1"   ) = +0 (期望 +0)
+  Compare("1.0.0-rc2"     , "1.0.0-rc1"   ) = +1 (期望 +1)
+  Compare("1.0.0-alpha.1" , "1.0.0-alpha" ) = +1 (期望 +1)
+  Compare("1.2.3.1"       , "1.2.3"       ) = +1 (期望 +1)
+  Compare("1.10.0"        , "1.9.9"       ) = +1 (期望 +1)
+
+[4] 移除区间 r-beta 前后的状态计数
+  Classify(r-beta, 1.0.0   ) -> affected
+  Classify(r-beta, 1.5.0   ) -> affected
+  Classify(r-beta, 2.0.0   ) -> fixed
+  移除前 Status(r-beta) = {ID:r-beta Component:svc-agent Candidate:1 Affected:2 Fixed:1 Evaluated:4}
+  移除前 Stats()        = {Ranges:3 Evaluated:6 Candidate:1 Affected:4 Fixed:1 Removed:0}
+  移除后 Status(r-beta) = {ID: Component: Candidate:0 Affected:0 Fixed:0 Evaluated:0}, visible=false
+  移除后 Stats()        = {Ranges:2 Evaluated:2 Candidate:0 Affected:2 Fixed:0 Removed:1}
+  再次 RemoveRange(r-beta) -> range not found
+
+[5] 快照 -> 恢复 -> 继续判定
+  Snapshot() 载荷 399 字节
+  恢复后 Ranges() = [r-alpha r-gamma]（已移除的 r-beta 不得复活）
+  恢复后 Stats()  = {Ranges:2 Evaluated:2 Candidate:0 Affected:2 Fixed:0 Removed:1}（与快照时刻一致，计数从原值继续）
+  空载荷/无法识别载荷均返回 ErrBadSnapshot，且现有计数保持不变
+  继续 Classify(r-alpha, 1.0.0-rc1) -> affected
+  继续 Classify(r-gamma, 1.0.0-rc1) -> affected
+  继续 ClassifyAll(r-alpha, [1.0.0 2.0.0]) -> [affected fixed]
+  继续后 Status(r-alpha) = {ID:r-alpha Component:svc-agent Candidate:0 Affected:3 Fixed:1 Evaluated:4}
+  继续后 Status(r-gamma) = {ID:r-gamma Component:svc-agent Candidate:0 Affected:2 Fixed:0 Evaluated:2}
+  继续后 Stats()          = {Ranges:2 Evaluated:6 Candidate:0 Affected:5 Fixed:1 Removed:1}
+
+[6] 原匹配器中 r-beta 重新登记后 Status = {ID:r-beta Component:svc-agent Candidate:0 Affected:0 Fixed:0 Evaluated:0}（从头计数）
+
+[7] ClassifyAll([1.5.0, broken]) -> invalid version；失败前后 Stats 不变 {Ranges:3 Evaluated:2 Candidate:0 Affected:2 Fixed:0 Removed:1}
+
+ALL SCENARIO CHECKS PASSED
