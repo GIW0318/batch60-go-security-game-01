@@ -283,7 +283,7 @@ func TestRestoreRejectsMalformedAndKeepsState(t *testing.T) {
 	if !ok || !reflect.DeepEqual(before, after) {
 		t.Fatalf("request after bad restore = %+v, want %+v", after, before)
 	}
-	if !l.AssertionConsumed("assert-1") {
+	if l.AssertionConsumed("assert-1") {
 		t.Fatal("unconsumed assertion was reported as consumed after bad restore")
 	}
 }
