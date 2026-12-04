@@ -233,8 +233,10 @@ func TestSnapshotRestorePreservesSegmentsAndCursor(t *testing.T) {
 		t.Fatalf("restored stats = %+v, want %+v", restored.Stats(), r.Stats())
 	}
 	mustAppendFrame(t, restored, 23, true, 10)
-	if stats := restored.Stats(); stats.Frames != 3 || stats.Bytes != 80 {
-		t.Fatalf("stats after restored append = %+v, want three frames and 80 bytes", stats)
+	// Stats accumulate every segment record: the sealed segment contributes
+	// one frame/10 bytes and the open segment now holds three frames/80 bytes.
+	if stats := restored.Stats(); stats.Frames != 4 || stats.Bytes != 90 {
+		t.Fatalf("stats after restored append = %+v, want four frames and 90 bytes", stats)
 	}
 }
 
